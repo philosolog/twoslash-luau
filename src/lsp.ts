@@ -1,7 +1,7 @@
 import "server-only";
 
 import * as cp from "node:child_process";
-import * as rpc from "vscode-jsonrpc/node.js";
+import * as rpc from "vscode-jsonrpc/node";
 import {
 	LUAU_LSP_BINARY_PATH,
 	ROBLOX_DEFS_PATH,
