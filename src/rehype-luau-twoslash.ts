@@ -74,9 +74,9 @@ export function rehypeLuauTwoslashExtract() {
 			const rawMeta = data?.meta;
 			const meta = typeof rawMeta === "string" ? rawMeta : "";
 			if (!/\btwoslash\b/.test(meta)) return;
-			// Quoted values such as title="plain example" are matched to be left alone.
+			// Quoted values and /word/ highlights are matched to be left alone.
 			const withoutPlain = meta.replace(
-				/"[^"]*"|'[^']*'|(?<!\S)plain(?!\S)/g,
+				/(?<!\S)\/[^/]+\/|"[^"]*"|'[^']*'|(?<!\S)plain(?!\S)/g,
 				(match) => (match === "plain" ? "" : match),
 			);
 			if (withoutPlain !== meta) {
