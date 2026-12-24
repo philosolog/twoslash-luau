@@ -91,11 +91,19 @@ async function main() {
 
 		const extractDir = path.join(tmp, "extract");
 		fs.mkdirSync(extractDir);
-		const unzip = spawnSync(
+		let unzip = spawnSync(
 			"unzip",
 			["-o", archivePath, "-d", extractDir],
 			{ stdio: "inherit" },
 		);
+		if (unzip.error && process.platform === "win32") {
+			// Windows has no unzip, but its own tar reads zip files.
+			unzip = spawnSync(
+				path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"),
+				["-xf", archivePath, "-C", extractDir],
+				{ stdio: "inherit" },
+			);
+		}
 		if (unzip.status !== 0) throw new Error("Could not extract luau-lsp archive.");
 
 		const binary = findBinary(extractDir);

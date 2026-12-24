@@ -52,24 +52,32 @@ class LuauLsp {
 			}
 
 			const proc = cp.spawn(LUAU_LSP_BINARY_PATH, args, {
-				stdio: ["pipe", "pipe", "pipe"],
+				// stderr is never read, and a full pipe would block the server.
+				stdio: ["pipe", "pipe", "ignore"],
 			});
 			// Let the build process exit once rendering is done without an
 			// explicit teardown hook; the reffed stdio streams still keep the
 			// loop alive for as long as a request is in flight.
 			proc.unref();
 			this.proc = proc;
-			proc.on("exit", () => {
-				this.connection = null;
-				this.proc = null;
-				this.starting = null;
-			});
-			process.once("exit", () => proc.kill());
+			const killOnExit = () => proc.kill();
+			process.once("exit", killOnExit);
 
 			const connection = rpc.createMessageConnection(
 				new rpc.StreamMessageReader(proc.stdout),
 				new rpc.StreamMessageWriter(proc.stdin),
 			);
+			// Disposing rejects requests that are still waiting for an answer;
+			// without it they would never settle once the process is gone.
+			const onGone = () => {
+				process.off("exit", killOnExit);
+				if (this.proc !== proc) return;
+				this.connection = null;
+				this.proc = null;
+				connection.dispose();
+			};
+			proc.on("exit", onGone);
+			proc.on("error", onGone);
 			connection.listen();
 
 			await connection.sendRequest("initialize", {
@@ -137,14 +145,20 @@ class LuauLsp {
 					)
 					.catch(() => [] as LspDiagnostic[]),
 			]);
+			if (this.connection !== connection) {
+				throw new Error("luau-lsp stopped unexpectedly");
+			}
 			return { hovers, diagnostics: diag };
 		} finally {
 			// Best-effort cleanup; a dead server must not mask the real error.
-			connection
-				.sendNotification("textDocument/didClose", {
-					textDocument: { uri },
-				})
-				.catch(() => {});
+			// A closed connection throws right away instead of rejecting.
+			try {
+				connection
+					.sendNotification("textDocument/didClose", {
+						textDocument: { uri },
+					})
+					.catch(() => {});
+			} catch {}
 		}
 	}
 
