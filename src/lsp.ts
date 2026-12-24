@@ -60,7 +60,8 @@ class LuauLsp {
 			// loop alive for as long as a request is in flight.
 			proc.unref();
 			this.proc = proc;
-			process.once("exit", () => proc.kill());
+			const killOnExit = () => proc.kill();
+			process.once("exit", killOnExit);
 
 			const connection = rpc.createMessageConnection(
 				new rpc.StreamMessageReader(proc.stdout),
@@ -69,6 +70,7 @@ class LuauLsp {
 			// Disposing rejects requests that are still waiting for an answer;
 			// without it they would never settle once the process is gone.
 			const onGone = () => {
+				process.off("exit", killOnExit);
 				if (this.proc !== proc) return;
 				this.connection = null;
 				this.proc = null;
