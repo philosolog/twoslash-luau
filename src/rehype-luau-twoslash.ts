@@ -74,6 +74,12 @@ export function rehypeLuauTwoslashExtract() {
 			const rawMeta = data?.meta;
 			const meta = typeof rawMeta === "string" ? rawMeta : "";
 			if (!/\btwoslash\b/.test(meta)) return;
+			if (/\bplain\b/.test(meta)) {
+				(code.data as { meta?: string }).meta = meta
+					.replace(/\b(twoslash|plain)\b/g, "")
+					.trim();
+				return;
+			}
 
 			const textNode = code.children.find(
 				(child): child is Text => child.type === "text",
@@ -95,7 +101,7 @@ export function rehypeLuauTwoslashExtract() {
 			node.properties = node.properties ?? {};
 			node.properties.dataLuauTwoslash = id;
 			(code.data as { meta?: string }).meta = meta
-				.replace(/\b(twoslash|plain)\b/g, "")
+				.replace(/\btwoslash\b/, "")
 				.trim();
 
 			jobs.push(
@@ -159,7 +165,8 @@ function lineChars(line: Element): Char[] {
 	const chars: Char[] = [];
 	const walk = (node: ElementContent, props: Element["properties"]) => {
 		if (node.type === "text") {
-			for (const ch of node.value) chars.push({ ch, props });
+			// UTF-16 units, not code points: LSP positions count the former.
+			for (const ch of node.value.split("")) chars.push({ ch, props });
 		} else if (node.type === "element") {
 			const merged = node.tagName === "span" ? node.properties : props;
 			for (const child of node.children) walk(child, merged);
@@ -350,7 +357,8 @@ export function rehypeLuauTwoslashRender() {
 				});
 			}
 
-			for (const { after, nodes } of inserts) {
+			// Last first, so that several lines after one anchor keep their order.
+			for (const { after, nodes } of inserts.reverse()) {
 				const at = code.children.indexOf(after);
 				if (at === -1) continue;
 				code.children.splice(at + 1, 0, ...nodes);
