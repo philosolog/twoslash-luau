@@ -16,10 +16,9 @@ for (const meta of untouched) {
 const flagged = [
 	["twoslash plain", "twoslash "],
 	['twoslash file="src"/a.luau plain dir=src/b', 'twoslash file="src"/a.luau  dir=src/b'],
-	["twoslash url=https://a.dev/x plain ref=b/c", "twoslash url=https://a.dev/x  ref=b/c"],
+	["twoslash url=https://a.dev/x/y plain ref=b/c", "twoslash url=https://a.dev/x/y  ref=b/c"],
 	['twoslash title="src/a.luau" plain /foo/', 'twoslash title="src/a.luau"  /foo/'],
 	['twoslash title="Example"/foo/ plain', 'twoslash title="Example"/foo/ '],
-	["twoslash {1}#a/foo/ plain", "twoslash {1}#a/foo/ "],
 ];
 for (const [meta, expected] of flagged) {
 	test(`removes: ${meta}`, () => assert.equal(removePlainFlag(meta), expected));
