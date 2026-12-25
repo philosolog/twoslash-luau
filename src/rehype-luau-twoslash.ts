@@ -4,7 +4,7 @@ import type { Element, ElementContent, Root, Text } from "hast";
 import { visit } from "unist-util-visit";
 import { analyzeLuau } from "./analyze";
 import { highlightLuauSignature } from "./highlight";
-import { removePlainFlag } from "./meta";
+import { removeFlag } from "./meta";
 import { hasLuauLsp } from "./paths";
 
 interface StoredHover {
@@ -74,14 +74,11 @@ export function rehypeLuauTwoslashExtract() {
 			const data: { meta?: unknown } | undefined = code.data;
 			const rawMeta = data?.meta;
 			const meta = typeof rawMeta === "string" ? rawMeta : "";
-			if (!/\btwoslash\b/.test(meta)) return;
-			const withoutPlain = removePlainFlag(meta);
-			if (withoutPlain !== meta) {
-				(code.data as { meta?: string }).meta = withoutPlain
-					.replace(/\btwoslash\b/, "")
-					.trim();
-				return;
-			}
+			const withoutTwoslash = removeFlag(meta, "twoslash");
+			if (withoutTwoslash === meta) return;
+			const withoutPlain = removeFlag(withoutTwoslash, "plain");
+			(code.data as { meta?: string }).meta = withoutPlain.trim();
+			if (withoutPlain !== withoutTwoslash) return;
 
 			const textNode = code.children.find(
 				(child): child is Text => child.type === "text",
@@ -93,18 +90,12 @@ export function rehypeLuauTwoslashExtract() {
 				console.warn(
 					"[luau-twoslash] luau-lsp is not installed — run `npm run setup-luau-lsp`. Rendering plain highlighting.",
 				);
-				(code.data as { meta?: string }).meta = meta
-					.replace(/\btwoslash\b/, "")
-					.trim();
 				return;
 			}
 
 			const id = makeId();
 			node.properties = node.properties ?? {};
 			node.properties.dataLuauTwoslash = id;
-			(code.data as { meta?: string }).meta = meta
-				.replace(/\btwoslash\b/, "")
-				.trim();
 
 			jobs.push(
 				analyzeLuau(rawCode)
