@@ -15,7 +15,7 @@ for (const meta of untouched) {
 
 const flagged = [
 	["twoslash plain", "twoslash "],
-	["twoslash file=src/a.luau plain dir=src/b", "twoslash file=src/a.luau  dir=src/b"],
+	['twoslash file="src"/a.luau plain dir=src/b', 'twoslash file="src"/a.luau  dir=src/b'],
 	["twoslash url=https://a.dev/x plain ref=b/c", "twoslash url=https://a.dev/x  ref=b/c"],
 	['twoslash title="src/a.luau" plain /foo/', 'twoslash title="src/a.luau"  /foo/'],
 	['twoslash title="Example"/foo/ plain', 'twoslash title="Example"/foo/ '],
