@@ -4,6 +4,7 @@ import type { Element, ElementContent, Root, Text } from "hast";
 import { visit } from "unist-util-visit";
 import { analyzeLuau } from "./analyze";
 import { highlightLuauSignature } from "./highlight";
+import { removePlainFlag } from "./meta";
 import { hasLuauLsp } from "./paths";
 
 interface StoredHover {
@@ -74,11 +75,7 @@ export function rehypeLuauTwoslashExtract() {
 			const rawMeta = data?.meta;
 			const meta = typeof rawMeta === "string" ? rawMeta : "";
 			if (!/\btwoslash\b/.test(meta)) return;
-			// Quoted values and /word/ highlights are matched to be left alone.
-			const withoutPlain = meta.replace(
-				/(?<![^\s}])\/[^/]+\/|"[^"]*"|'[^']*'|(?<!\S)plain(?!\S)/g,
-				(match) => (match === "plain" ? "" : match),
-			);
+			const withoutPlain = removePlainFlag(meta);
 			if (withoutPlain !== meta) {
 				(code.data as { meta?: string }).meta = withoutPlain
 					.replace(/\btwoslash\b/, "")

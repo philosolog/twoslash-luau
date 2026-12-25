@@ -9,6 +9,7 @@
 	},
 	"scripts": {
 		"setup-luau-lsp": "node src/setup-luau-lsp.mjs",
+		"test": "node --test test/meta.mjs",
 		"typecheck": "tsc --noEmit"
 	},
 	"peerDependencies": {
